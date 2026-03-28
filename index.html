@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Noise Meter</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #4CAF50;
+    --green-light: #e8f5e9;
+    --yellow: #FFC107;
+    --yellow-light: #fff8e1;
+    --red: #F44336;
+    --red-light: #ffebee;
+    --bg: #f0f7ff;
+    --card: #ffffff;
+    --text: #2d3748;
+    --muted: #718096;
+    --radius: 24px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.10);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-image:
+      radial-gradient(circle at 15% 20%, #c8e6ff 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, #d4f5d4 0%, transparent 40%);
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2.5rem 2.5rem 2rem;
+    width: 100%;
+    max-width: 520px;
+    text-align: center;
+    transition: background 0.4s;
+  }
+
+  .card.green-bg { background: #f1fdf2; }
+  .card.yellow-bg { background: #fffdf0; }
+  .card.red-bg { background: #fff5f5; }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    color: var(--text);
+    margin-bottom: 0.2rem;
+    letter-spacing: 0.5px;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 1.8rem;
+  }
+
+  /* Smiley */
+  .smiley-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+
+  .smiley {
+    font-size: 90px;
+    line-height: 1;
+    display: block;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), filter 0.3s;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12));
+  }
+
+  .smiley.bounce {
+    animation: bounce 0.4s ease;
+  }
+
+  @keyframes bounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.18); }
+    70% { transform: scale(0.94); }
+    100% { transform: scale(1); }
+  }
+
+  /* Status text */
+  .status-text {
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+    min-height: 2rem;
+    transition: color 0.3s;
+    color: var(--text);
+  }
+
+  .reminder {
+    font-size: 1rem;
+    font-weight: 600;
+    min-height: 1.5rem;
+    margin-bottom: 1.2rem;
+    color: var(--red);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .reminder.show { opacity: 1; }
+
+  /* Noise bar */
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+    padding: 0 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .bar-wrap {
+    background: #edf2f7;
+    border-radius: 999px;
+    height: 22px;
+    width: 100%;
+    overflow: hidden;
+    margin-bottom: 1.4rem;
+    border: 1.5px solid rgba(0,0,0,0.06);
+  }
+
+  .bar {
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.12s ease, background 0.3s;
+    background: var(--green);
+  }
+
+  /* Timer */
+  .timer-display {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4.5rem;
+    color: var(--text);
+    letter-spacing: 3px;
+    margin-bottom: 0.4rem;
+    line-height: 1;
+  }
+
+  .quiet-msg {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--green);
+    min-height: 1.4rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .quiet-streak {
+    font-size: 0.85rem;
+    color: var(--muted);
+    min-height: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  /* Quiet bar (5s streak) */
+  .streak-wrap {
+    background: #edf2f7;
+    border-radius: 999px;
+    height: 10px;
+    width: 100%;
+    overflow: hidden;
+    margin-bottom: 1.6rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .streak-wrap.visible { opacity: 1; }
+  .streak-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.9s linear;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 0.8rem;
+  }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    padding: 0.65rem 2rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+  }
+  .btn:active { transform: scale(0.96); }
+
+  .btn-start {
+    background: var(--green);
+    color: white;
+    box-shadow: 0 4px 14px rgba(76,175,80,0.35);
+  }
+  .btn-start:hover { background: #43a047; box-shadow: 0 6px 18px rgba(76,175,80,0.4); }
+  .btn-start:disabled { background: #a5d6a7; box-shadow: none; cursor: not-allowed; }
+
+  .btn-reset {
+    background: #edf2f7;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  .btn-reset:hover { background: #e2e8f0; }
+
+  .mic-error {
+    font-size: 0.88rem;
+    color: var(--red);
+    min-height: 1.2rem;
+    font-weight: 600;
+  }
+
+  /* Stars celebration */
+  .stars {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 10;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    font-size: 2rem;
+    animation: fall 1.6s ease-in forwards;
+    opacity: 0;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 1.8rem 1.2rem 1.4rem; }
+    .timer-display { font-size: 3.5rem; }
+    .smiley { font-size: 72px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="card" id="card">
+  <h1>🎧 Noise Meter</h1>
+  <p class="subtitle">Keep it quiet to stop the timer!</p>
+
+  <div class="smiley-wrap">
+    <span class="smiley" id="smiley">🟢</span>
+  </div>
+
+  <div class="status-text" id="statusText">Ready to listen!</div>
+  <div class="reminder" id="reminder">Shh... whisper voices please!</div>
+
+  <div class="bar-label"><span>Quiet</span><span>Loud</span></div>
+  <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+
+  <div class="timer-display" id="timerDisplay">00:00</div>
+  <div class="quiet-msg" id="quietMsg"></div>
+  <div class="quiet-streak" id="quietStreak"></div>
+
+  <div class="streak-wrap" id="streakWrap">
+    <div class="streak-bar" id="streakBar"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-start" id="startBtn">▶ Start</button>
+    <button class="btn btn-reset" id="resetBtn">Reset</button>
+  </div>
+  <div class="mic-error" id="micError"></div>
+</div>
+
+<script>
+  const card = document.getElementById('card');
+  const smiley = document.getElementById('smiley');
+  const statusText = document.getElementById('statusText');
+  const reminder = document.getElementById('reminder');
+  const bar = document.getElementById('bar');
+  const timerDisplay = document.getElementById('timerDisplay');
+  const quietMsg = document.getElementById('quietMsg');
+  const quietStreak = document.getElementById('quietStreak');
+  const streakWrap = document.getElementById('streakWrap');
+  const streakBar = document.getElementById('streakBar');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const micError = document.getElementById('micError');
+  const starsContainer = document.getElementById('stars');
+
+  let running = false;
+  let timerInterval = null;
+  let quietCheckInterval = null;
+  let animFrame = null;
+  let audioCtx = null;
+  let analyser = null;
+  let micStream = null;
+  let seconds = 0;
+  let quietSeconds = 0;
+  let lastReminderTime = 0;
+  let lastSmiley = '🟢';
+
+  const reminders = [
+    "Shh... whisper voices please!",
+    "Let's bring it down!",
+    "Indoor voices, friends!",
+    "Too loud — let's quiet down!",
+    "Focus time — nice and quiet!",
+    "We can do this quietly!",
+    "Shhh... almost there!",
+  ];
+
+  function formatTime(s) {
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function getLevel() {
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i];
+    return sum / data.length;
+  }
+
+  function triggerReminder() {
+    const now = Date.now();
+    if (now - lastReminderTime > 6000) {
+      lastReminderTime = now;
+      reminder.textContent = reminders[Math.floor(Math.random() * reminders.length)];
+      reminder.classList.add('show');
+      setTimeout(() => reminder.classList.remove('show'), 3500);
+    }
+  }
+
+  function updateUI(level) {
+    const pct = Math.min(100, Math.round((level / 70) * 100));
+    bar.style.width = pct + '%';
+
+    let newSmiley, newStatus, newColor, newBg;
+
+    if (pct < 22) {
+      newSmiley = '😄';
+      newStatus = 'Super quiet — amazing!';
+      newColor = '#2e7d32';
+      bar.style.background = '#4CAF50';
+      newBg = 'green-bg';
+    } else if (pct < 55) {
+      newSmiley = '😐';
+      newStatus = 'A little noisy...';
+      newColor = '#856404';
+      bar.style.background = '#FFC107';
+      newBg = 'yellow-bg';
+      triggerReminder();
+    } else {
+      newSmiley = '😬';
+      newStatus = 'Way too loud! Shh!';
+      newColor = '#b71c1c';
+      bar.style.background = '#F44336';
+      newBg = 'red-bg';
+      triggerReminder();
+    }
+
+    if (newSmiley !== lastSmiley) {
+      smiley.textContent = newSmiley;
+      smiley.classList.remove('bounce');
+      void smiley.offsetWidth;
+      smiley.classList.add('bounce');
+      lastSmiley = newSmiley;
+    }
+
+    statusText.textContent = newStatus;
+    statusText.style.color = newColor;
+    card.className = 'card ' + newBg;
+
+    return pct;
+  }
+
+  function audioLoop() {
+    if (!running) return;
+    const level = getLevel();
+    updateUI(level);
+    animFrame = requestAnimationFrame(audioLoop);
+  }
+
+  function startQuietCheck() {
+    quietSeconds = 0;
+    quietCheckInterval = setInterval(() => {
+      if (!running) return;
+      const level = getLevel();
+      const pct = Math.min(100, (level / 70) * 100);
+
+      if (pct < 22) {
+        quietSeconds++;
+        const progress = Math.min(100, (quietSeconds / 5) * 100);
+        streakWrap.classList.add('visible');
+        streakBar.style.width = progress + '%';
+        quietStreak.textContent = quietSeconds >= 5 ? '' : `${quietSeconds}s of silence... keep going!`;
+        if (quietSeconds >= 5) stopTimer();
+      } else {
+        if (quietSeconds > 0) {
+          quietSeconds = 0;
+          streakBar.style.width = '0%';
+          streakBar.style.transition = 'width 0.2s';
+          setTimeout(() => { streakBar.style.transition = 'width 0.9s linear'; }, 200);
+          quietStreak.textContent = '';
+          streakWrap.classList.remove('visible');
+        }
+      }
+    }, 1000);
+  }
+
+  async function startTimer() {
+    micError.textContent = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStream = stream;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      source.connect(analyser);
+
+      running = true;
+      seconds = 0;
+      quietSeconds = 0;
+      quietMsg.textContent = '';
+      quietStreak.textContent = '';
+      reminder.classList.remove('show');
+      startBtn.textContent = '⏱ Running...';
+      startBtn.disabled = true;
+
+      timerInterval = setInterval(() => {
+        seconds++;
+        timerDisplay.textContent = formatTime(seconds);
+      }, 1000);
+
+      audioLoop();
+      startQuietCheck();
+    } catch(e) {
+      micError.textContent = '⚠️ Microphone access needed! Please click Allow when prompted.';
+    }
+  }
+
+  function celebrate() {
+    starsContainer.innerHTML = '';
+    const emojis = ['⭐','🌟','✨','🎉','🏆','👏'];
+    for (let i = 0; i < 18; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      star.style.left = Math.random() * 100 + 'vw';
+      star.style.animationDelay = Math.random() * 0.8 + 's';
+      star.style.fontSize = (1.5 + Math.random() * 2) + 'rem';
+      starsContainer.appendChild(star);
+    }
+    setTimeout(() => { starsContainer.innerHTML = ''; }, 2400);
+  }
+
+  function stopTimer() {
+    running = false;
+    clearInterval(timerInterval);
+    clearInterval(quietCheckInterval);
+    cancelAnimationFrame(animFrame);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (audioCtx) audioCtx.close();
+
+    bar.style.width = '0%';
+    smiley.textContent = '🏆';
+    smiley.classList.remove('bounce');
+    void smiley.offsetWidth;
+    smiley.classList.add('bounce');
+    lastSmiley = '🏆';
+    statusText.textContent = 'Timer stopped — you did it!';
+    statusText.style.color = '#2e7d32';
+    reminder.classList.remove('show');
+    quietMsg.textContent = '🎉 5 seconds of silence — great job, class!';
+    quietStreak.textContent = '';
+    streakBar.style.width = '100%';
+    card.className = 'card green-bg';
+    startBtn.textContent = '▶ Start';
+    startBtn.disabled = false;
+    celebrate();
+  }
+
+  function resetAll() {
+    running = false;
+    clearInterval(timerInterval);
+    clearInterval(quietCheckInterval);
+    cancelAnimationFrame(animFrame);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (audioCtx) audioCtx.close();
+
+    seconds = 0;
+    quietSeconds = 0;
+    timerDisplay.textContent = '00:00';
+    smiley.textContent = '🟢';
+    lastSmiley = '🟢';
+    statusText.textContent = 'Ready to listen!';
+    statusText.style.color = 'var(--text)';
+    reminder.classList.remove('show');
+    quietMsg.textContent = '';
+    quietStreak.textContent = '';
+    bar.style.width = '0%';
+    bar.style.background = '#4CAF50';
+    streakBar.style.width = '0%';
+    streakWrap.classList.remove('visible');
+    card.className = 'card';
+    startBtn.textContent = '▶ Start';
+    startBtn.disabled = false;
+    micError.textContent = '';
+    starsContainer.innerHTML = '';
+  }
+
+  startBtn.addEventListener('click', startTimer);
+  resetBtn.addEventListener('click', resetAll);
+</script>
+</body>
+</html>
