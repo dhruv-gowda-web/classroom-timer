@@ -353,18 +353,18 @@
   }
 
   function updateUI(level) {
-    const pct = Math.min(100, Math.round((level / 70) * 100));
+    const pct = Math.min(100, Math.round((level / 130) * 100));
     bar.style.width = pct + '%';
 
     let newSmiley, newStatus, newColor, newBg;
 
-    if (pct < 22) {
+    if (pct < 35) {
       newSmiley = '😄';
       newStatus = 'Super quiet — amazing!';
       newColor = '#2e7d32';
       bar.style.background = '#4CAF50';
       newBg = 'green-bg';
-    } else if (pct < 55) {
+    } else if (pct < 68) {
       newSmiley = '😐';
       newStatus = 'A little noisy...';
       newColor = '#856404';
@@ -407,9 +407,9 @@
     quietCheckInterval = setInterval(() => {
       if (!running) return;
       const level = getLevel();
-      const pct = Math.min(100, (level / 70) * 100);
+      const pct = Math.min(100, (level / 130) * 100);
 
-      if (pct < 22) {
+      if (pct < 35) {
         quietSeconds++;
         const progress = Math.min(100, (quietSeconds / 5) * 100);
         streakWrap.classList.add('visible');
